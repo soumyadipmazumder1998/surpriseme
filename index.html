@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>I Love You — Multilingual Text Portrait</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,600;0,700;1,400&family=Noto+Serif+Bengali:wght@600;700&family=Noto+Serif+Devanagari:wght@600;700&family=Noto+Naskh+Arabic:wght@600;700&family=Noto+Serif+JP:wght@600;700&family=Noto+Serif+KR:wght@600;700&family=Noto+Serif+SC:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="stage" class="stage">
+    <canvas id="canvas" aria-label="Interactive portrait created by I Love You written in world languages"></canvas>
+
+    <!-- Minimal top-left title & live count -->
+    <header class="hud hud-tl" id="hudTl">
+      <div class="hud-title">I LOVE YOU <span class="hud-accent">· every language</span></div>
+      <div class="hud-sub" id="statsText">0 / 0 phrases · starting from Bengali</div>
+    </header>
+
+    <!-- Minimal top-right zoom & replay controls -->
+    <div class="hud hud-tr" id="hudTr">
+      <div class="hud-zoom" id="zoomLabel">zoom 20.0×</div>
+      <div class="hud-actions">
+        <button id="heartsBtn" class="hud-btn hidden" type="button" title="Toggle floating hearts">♥</button>
+        <button id="replayBtn" class="hud-btn hidden" type="button" title="Reset to Bengali starting word">rewrite</button>
+        <button id="saveBtn" class="hud-btn" type="button" title="Save snapshot PNG">save</button>
+      </div>
+    </div>
+
+    <!-- Center hero Animate button positioned right under the starting Bengali phrase -->
+    <button id="heroAnimateBtn" class="hero-animate-btn" type="button" aria-label="Start portrait animation">
+      <span class="hero-play-icon" aria-hidden="true">▶</span>
+      <span>Animate</span>
+    </button>
+
+    <!-- Hug screen top-right controls (Export appears only once hug animation completes) -->
+    <div id="hugActions" class="hug-actions hidden">
+      <button id="exportVideoBtn" class="hud-btn hud-btn-accent hidden" type="button" title="Render & download 1080p 60fps video of the full animation">export 1080p</button>
+      <button id="hugBackBtn" class="hud-btn hug-back-btn" type="button">← back to portrait</button>
+    </div>
+
+    <!-- Romantic completion banner -->
+    <div id="loveNote" class="love-note hidden" role="status" aria-live="polite">
+      <span class="love-heart" aria-hidden="true">♥</span>
+      <span id="loveNoteText">Every language in the world, all for you — Hey Wifey</span>
+    </div>
+
+    <!-- Subtle hovered phrase readout at bottom-left/center above bar -->
+    <div id="hoverReadout" class="hover-readout hidden" role="status" aria-live="polite">
+      <span class="hr-dot" id="hrDot"></span>
+      <span class="hr-native" id="hrNative">আমি তোমায় ভালোবাসি</span>
+      <span class="hr-sep">·</span>
+      <span class="hr-lang" id="hrLang">Bengali</span>
+      <span class="hr-roman" id="hrRoman">(Ami tomay bhalobashi)</span>
+    </div>
+
+    <!-- Bottom control dock: Play/Pause progress bar during animation, then Zoom controls once finished -->
+    <div class="control-dock hidden" id="controlDock">
+      <!-- Phase 1: Play / Pause animation progress bar (shown once animation starts) -->
+      <div class="slider-panel" id="createPanel">
+        <div class="slider-header">
+          <span class="slider-prompt" id="createPrompt">Writing <em>“I Love You”</em> across the world…</span>
+          <span class="slider-pct" id="createPct">0%</span>
+        </div>
+        <div class="anim-row">
+          <button id="playPauseBtn" class="dock-play-btn" type="button" title="Pause / Play animation">
+            <span id="playPauseIcon" aria-hidden="true">⏸</span>
+            <span id="playPauseLabel">Pause</span>
+          </button>
+          <div class="anim-track" role="progressbar" aria-label="Animation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="animTrack">
+            <div class="anim-fill" id="animFill"></div>
+            <div class="anim-thumb" id="animThumb"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phase 2: Unlocked once animation finishes (zoom in/out + fit) -->
+      <div class="zoom-panel hidden" id="zoomPanel">
+        <button id="zoomOutBtn" class="dock-btn" type="button" title="Zoom out (Scroll down)">−</button>
+        <input id="zoomSlider" class="range-input zoom-range" type="range" min="0" max="100" step="0.5" value="0" aria-label="Zoom level" />
+        <button id="zoomInBtn" class="dock-btn" type="button" title="Zoom in (Scroll up)">+</button>
+        <span class="dock-sep"></span>
+        <button id="resetZoomBtn" class="dock-pill" type="button">1.0× Fit</button>
+      </div>
+    </div>
+
+    <!-- Loading veil -->
+    <div id="loader" class="loader">
+      <div class="loader-ring"></div>
+      <p>preparing words…</p>
+    </div>
+
+    <!-- 1080p 60fps Video Export Status Overlay -->
+    <div id="exportOverlay" class="export-overlay hidden" role="dialog" aria-live="polite">
+      <div class="export-card">
+        <div class="export-head">
+          <span class="export-dot" aria-hidden="true"></span>
+          <span id="exportTitle">Creating 1080p 60fps video…</span>
+          <span id="exportPct" class="export-pct">0%</span>
+        </div>
+        <div class="export-bar">
+          <div id="exportFill" class="export-fill"></div>
+        </div>
+        <div class="export-foot">
+          <span id="exportMeta">1920×1080 · 60fps</span>
+          <button id="exportCancelBtn" class="hud-btn" type="button">cancel</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="image-data.js"></script>
+  <script src="phrases.js"></script>
+  <script src="webm-writer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
